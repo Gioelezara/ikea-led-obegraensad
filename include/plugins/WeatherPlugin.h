@@ -26,9 +26,14 @@ private:
   // Cached weather data
   bool hasCachedData = false;
   int cachedTemperature = 0;
+  int cachedHumidity = -1; // -1 if the response had none
   int cachedWeatherIcon = 0;
   int cachedIconY = 1;
   int cachedTempY = 10;
+
+  // the line below the icon alternates between temperature and humidity
+  bool showHumidity = false;
+  unsigned long lastLineSwitch = 0;
 
   std::vector<int> thunderCodes = {200, 386, 389, 392, 395};
   std::vector<int> cloudyCodes = {119, 122};
@@ -41,6 +46,8 @@ private:
 
 private:
   void drawWeather();
+  void drawTemperature();
+  void drawHumidity();
 
 public:
   ~WeatherPlugin()

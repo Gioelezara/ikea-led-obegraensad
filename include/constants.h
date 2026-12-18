@@ -56,7 +56,7 @@
 
 #ifdef ENABLE_SERVER
 // https://github.com/nayarsystems/posix_tz_db/blob/master/zones.json
-#define NTP_SERVER "de.pool.ntp.org"
+#define NTP_SERVER "it.pool.ntp.org"
 #define TZ_INFO "CET-1CEST,M3.5.0,M10.5.0/3"
 #endif
 
@@ -71,7 +71,18 @@ constexpr uint8_t MIN_EDGE_BRIGHTNESS = 16;
 constexpr uint16_t TOTAL_PIXELS = ROWS * COLS;
 
 // set your city or coords (https://github.com/chubin/wttr.in)
-#define WEATHER_LOCATION "Hamburg"
+#define WEATHER_LOCATION "Spinea"
+// the weather plugin alternates temperature and humidity this often
+#define WEATHER_LINE_MS 5000
+
+// tickers of the Stocks plugin as Yahoo Finance symbols (finance.yahoo.com)
+// and their labels on the display, at most 3 characters of the 3x5 font
+#define STOCK_SYMBOLS {"SWDA.MI", "AEEM.MI", "GC=F"}
+#define STOCK_LABELS {"WLD", "EM", "ORO"}
+// how long each ticker is shown and how often quotes are refreshed
+#define STOCK_PAGE_MS 5000
+#define STOCK_UPDATE_MS (10UL * 60 * 1000)
+#define STOCK_RETRY_MS (60UL * 1000)
 
 // name of WiFi created by the device if no known WiFi is available
 #define WIFI_MANAGER_SSID "IKEA"

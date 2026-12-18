@@ -162,7 +162,11 @@ void PluginManager::activatePlugin(Plugin *plugin)
     }
     // never null after boot: sendInfo() reads it from other tasks
     activePlugin = plugin;
-    renderPluginId(plugin->getId());
+    // a running schedule rotates plugins on its own, the id would only flash in between
+    if (!Scheduler.isActive)
+    {
+      renderPluginId(plugin->getId());
+    }
     plugin->setup();
     currentStatus = NONE; // Allow plugin to start drawing
   }

@@ -1,6 +1,7 @@
 #include "plugins/WeatherPlugin.h"
 #include "config.h"
 #include "plugins/weather_ca.h"
+#include "plugins/TinyFont.h"
 
 // https://github.com/chubin/wttr.in/blob/master/share/translations/en.txt
 #ifdef ESP32
@@ -14,6 +15,8 @@ WiFiClient wiFiClient;
 void WeatherPlugin::setup()
 {
   Screen.clear();
+  showHumidity = false;
+  lastLineSwitch = millis();
 
 #ifdef ESP32
   if (secureClient == nullptr)
@@ -55,6 +58,13 @@ void WeatherPlugin::loop()
     this->lastUpdate = millis();
     Serial.println("updating weather");
   };
+
+  if (hasCachedData && cachedHumidity >= 0 && millis() - lastLineSwitch >= WEATHER_LINE_MS)
+  {
+    showHumidity = !showHumidity;
+    lastLineSwitch = millis();
+    drawWeather();
+  }
 }
 
 void WeatherPlugin::update()
@@ -104,6 +114,7 @@ void WeatherPlugin::update()
     JsonDocument conditionFilter;
     conditionFilter[0]["temp_C"] = true;
     conditionFilter[0]["weatherCode"] = true;
+    conditionFilter[0]["humidity"] = true;
     JsonDocument filter;
     filter["current_condition"] = conditionFilter;
     filter["data"]["current_condition"] = conditionFilter;
@@ -135,6 +146,8 @@ void WeatherPlugin::update()
 
     int temperature = round(current["temp_C"].as<float>());
     int weatherCode = current["weatherCode"].as<int>();
+    // wttr.in sends numbers as strings, as<int>() parses them
+    int humidity = current["humidity"].isNull() ? -1 : current["humidity"].as<int>();
     int weatherIcon = 0;
     int iconY = 1;
     int tempY = 10;
@@ -178,6 +191,7 @@ void WeatherPlugin::update()
     // Cache the weather data
     hasCachedData = true;
     cachedTemperature = temperature;
+    cachedHumidity = humidity;
     cachedWeatherIcon = weatherIcon;
     cachedIconY = iconY;
     cachedTempY = tempY;
@@ -222,6 +236,38 @@ void WeatherPlugin::drawWeather()
   Screen.clear();
   Screen.drawWeather(0, cachedIconY, cachedWeatherIcon, MAX_BRIGHTNESS);
 
+  if (showHumidity && cachedHumidity >= 0)
+  {
+    drawHumidity();
+  }
+  else
+  {
+    drawTemperature();
+  }
+}
+
+void WeatherPlugin::drawHumidity()
+{
+  int humidity = constrain(cachedHumidity, 0, 100);
+  if (humidity == 100)
+  {
+    // no room for the percent sign
+    Screen.drawNumbers(1, cachedTempY, {1, 0, 0});
+  }
+  else if (humidity >= 10)
+  {
+    Screen.drawNumbers(1, cachedTempY, {humidity / 10, humidity % 10});
+    drawTinyText(11, cachedTempY, "%");
+  }
+  else
+  {
+    Screen.drawNumbers(3, cachedTempY, {humidity});
+    drawTinyText(8, cachedTempY, "%");
+  }
+}
+
+void WeatherPlugin::drawTemperature()
+{
   int temperature = cachedTemperature;
   int tempY = cachedTempY;
 

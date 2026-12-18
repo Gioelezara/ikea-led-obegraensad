@@ -68,8 +68,10 @@
 #include "plugins/BigClockPlugin.h"
 #include "plugins/ChristmasCountdownPlugin.h"
 #include "plugins/ClockPlugin.h"
+#include "plugins/DatePlugin.h"
 #include "plugins/FractalClockPlugin.h"
 #include "plugins/SmokeClockPlugin.h"
+#include "plugins/StocksPlugin.h"
 #include "plugins/WeatherPlugin.h"
 #endif
 
@@ -350,6 +352,12 @@ void baseSetup()
 #ifdef ENABLE_SERVER
   pluginManager.addPlugin(new AdventCandlesPlugin());
   pluginManager.addPlugin(new ChristmasCountdownPlugin());
+
+  // dashboard: date, weather (above) and stock quotes
+  pluginManager.addPlugin(new DatePlugin());
+#ifdef ESP32
+  pluginManager.addPlugin(new StocksPlugin());
+#endif
 #endif
 
   Screen.clear();
