@@ -256,13 +256,13 @@ void WeatherPlugin::drawHumidity()
   }
   else if (humidity >= 10)
   {
-    Screen.drawNumbers(1, cachedTempY, {humidity / 10, humidity % 10});
-    drawTinyText(11, cachedTempY, "%");
+    Screen.drawNumbers(0, cachedTempY, {humidity / 10, humidity % 10});
+    drawTinyText(10, cachedTempY, "%");
   }
   else
   {
-    Screen.drawNumbers(3, cachedTempY, {humidity});
-    drawTinyText(8, cachedTempY, "%");
+    Screen.drawNumbers(2, cachedTempY, {humidity});
+    drawTinyText(7, cachedTempY, "%");
   }
 }
 

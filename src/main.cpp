@@ -231,6 +231,19 @@ void pressHandler(BfButton *btn, BfButton::press_pattern_t pattern)
     }
     break;
 
+  case BfButton::DOUBLE_PRESS:
+    // a single press stops the schedule, a double press resumes it
+    if (!Screen.isPowered())
+    {
+      Screen.setPower(true);
+      sendInfo();
+    }
+    else if (currentStatus != LOADING && Scheduler.hasSchedule())
+    {
+      Scheduler.start();
+    }
+    break;
+
   case BfButton::LONG_PRESS:
     if (!Screen.isPowered())
     {
