@@ -81,6 +81,7 @@
 #include "ota.h"
 #include "screen.h"
 #include "secrets.h"
+#include "storage.h"
 #include "websocket.h"
 
 BfButton btn(BfButton::STANDALONE_DIGITAL, PIN_BUTTON, true, LOW);
@@ -380,6 +381,74 @@ void baseSetup()
   btn.onPress(pressHandler).onDoublePress(pressHandler).onPressFor(pressHandler, 1000);
 }
 
+// One-off greeting for a gift: the first time the wall is switched on on
+// Christmas Day 2026 it scrolls a message, then starts the schedule. Decided
+// once per boot as soon as the clock is synced, so a wall left running
+// overnight does not use it up at midnight with nobody watching.
+// To try it on another day build with e.g.
+// -DGREETING_DAY=23 -DGREETING_KEY=\"greettest\"
+#ifndef GREETING_YEAR
+#define GREETING_YEAR 2026
+#endif
+#ifndef GREETING_MONTH
+#define GREETING_MONTH 12
+#endif
+#ifndef GREETING_DAY
+#define GREETING_DAY 25
+#endif
+#ifndef GREETING_KEY
+#define GREETING_KEY "xmas2026"
+#endif
+
+void showGreetingOnce()
+{
+#if defined(ENABLE_SERVER) && defined(ENABLE_STORAGE)
+  static bool checked = false;
+  struct tm timeinfo;
+  if (checked || !getSyncedLocalTime(timeinfo))
+  {
+    return;
+  }
+  checked = true;
+
+  if (timeinfo.tm_year != GREETING_YEAR - 1900 || timeinfo.tm_mon != GREETING_MONTH - 1 ||
+      timeinfo.tm_mday != GREETING_DAY)
+  {
+    return;
+  }
+
+  storage.begin("led-wall", true);
+  const bool shown = storage.getInt(GREETING_KEY, 0) == 1;
+  storage.end();
+  if (shown)
+  {
+    return;
+  }
+
+  // pause the active plugin, it would draw into the same buffer meanwhile
+  currentStatus = LOADING;
+  for (int i = 0; i < 2; i++)
+  {
+    Screen.scrollText("BUON NATALE SAMUELE!", 65);
+  }
+  currentStatus = NONE;
+
+  // stored only once it has been shown, a power cut halfway shows it again
+  storage.begin("led-wall", false);
+  storage.putInt(GREETING_KEY, 1);
+  storage.end();
+
+  if (Scheduler.hasSchedule())
+  {
+    Scheduler.start();
+  }
+  else
+  {
+    pluginManager.setupActivePlugin();
+  }
+#endif
+}
+
 // everything that draws or switches plugins, run from the same task as the
 // active plugin so two tasks never write the screen buffer at the same time
 void runScreenJobs()
@@ -388,6 +457,7 @@ void runScreenJobs()
 
   if (currentStatus == NONE)
   {
+    showGreetingOnce();
     Scheduler.update();
     ScheduledBrightness.update();
 
